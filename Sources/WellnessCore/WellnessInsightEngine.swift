@@ -115,6 +115,26 @@ public struct WellnessInsightContext: Codable, Equatable, Sendable {
 }
 
 public enum WellnessInsightEngine {
+    /// Model-independent brief used unchanged when model services are unavailable.
+    public static func fallbackBrief(from summary: WellnessTrendSummary) -> DeterministicWellnessBrief {
+        let hasData = summary.sleep.current != nil || summary.steps.current != nil
+            || summary.screenTime.current != nil
+        guard hasData else {
+            return DeterministicWellnessBrief(
+                headline: "Measurements unavailable",
+                observation: "No current measurements are available. Missing data is unknown, not zero.",
+                suggestedAction: "Review data access and check back when measurements are available.",
+                caution: "No score or trend can be inferred from unavailable inputs."
+            )
+        }
+        return DeterministicWellnessBrief(
+            headline: "Today's wellness snapshot",
+            observation: summary.observations.first ?? "Not enough comparable data is available yet.",
+            suggestedAction: "Review the available measurements and their coverage before comparing days.",
+            caution: "This is a pattern summary, not medical advice."
+        )
+    }
+
     public static func makeContext(
         records: [DailyWellnessRecord],
         goals: WellnessGoals = WellnessGoals(),
@@ -214,4 +234,11 @@ public enum WellnessInsightEngine {
         case .screenTime: [.screenTime, .sleep, .steps]
         }
     }
+}
+
+public struct DeterministicWellnessBrief: Equatable, Sendable {
+    public let headline: String
+    public let observation: String
+    public let suggestedAction: String
+    public let caution: String
 }
