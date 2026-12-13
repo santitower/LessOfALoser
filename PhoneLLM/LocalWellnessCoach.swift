@@ -82,6 +82,8 @@ actor LocalWellnessCoach {
 
     func makeBrief(from summary: WellnessTrendSummary) async -> CoachingBrief {
         let fallback = fallbackBrief(from: summary)
+        guard summary.sleep.current != nil || summary.steps.current != nil
+            || summary.screenTime.current != nil else { return fallback }
 
         if let configuration = RemoteCoachConfigurationStore.load(),
            let remoteBrief = try? await remoteCoach.makeBrief(
@@ -184,24 +186,12 @@ actor LocalWellnessCoach {
     #endif
 
     private func fallbackBrief(from summary: WellnessTrendSummary) -> CoachingBrief {
-        let observation = summary.observations.first ?? "Not enough comparable data is available yet."
-        let action: String
-
-        if let sleepChange = summary.sleep.percentChange, sleepChange < -10 {
-            action = "Consider protecting a consistent bedtime tonight."
-        } else if let stepsChange = summary.steps.percentChange, stepsChange < -15 {
-            action = "If it feels comfortable, consider a short walk today."
-        } else if let screenChange = summary.screenTime.percentChange, screenChange > 15 {
-            action = "Consider a short screen-free wind-down before bed."
-        } else {
-            action = "Keep following the routine that feels sustainable for you."
-        }
-
+        let brief = WellnessInsightEngine.fallbackBrief(from: summary)
         return CoachingBrief(
-            headline: "Today's wellness snapshot",
-            observation: observation,
-            suggestedAction: action,
-            caution: "This is a pattern summary, not medical advice.",
+            headline: brief.headline,
+            observation: brief.observation,
+            suggestedAction: brief.suggestedAction,
+            caution: brief.caution,
             source: .deterministicRules
         )
     }

@@ -2,7 +2,7 @@ name: Core tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, codex/fsd-329-missing-input-fallback]
   pull_request:
 
 jobs:
@@ -35,6 +35,7 @@ jobs:
         run: npm test
 
   ios-build:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v5
