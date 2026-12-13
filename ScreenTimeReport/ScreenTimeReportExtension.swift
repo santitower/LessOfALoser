@@ -49,8 +49,8 @@ struct DailyScreenTimeReport: @preconcurrency DeviceActivityReportScene {
             try? store.save(snapshot)
         }
 
-        let minutes = durationByDay[today, default: 0] / 60
-        let latestUpdate = updateByDay[today] ?? .now
+        let minutes = durationByDay[today].map { $0 / 60 }
+        let latestUpdate = updateByDay[today]
 
         return DailyScreenTimeConfiguration(
             totalMinutes: minutes,
@@ -60,8 +60,8 @@ struct DailyScreenTimeReport: @preconcurrency DeviceActivityReportScene {
 }
 
 struct DailyScreenTimeConfiguration {
-    let totalMinutes: Double
-    let lastUpdated: Date
+    let totalMinutes: Double?
+    let lastUpdated: Date?
 }
 
 struct DailyScreenTimeView: View {
@@ -78,9 +78,11 @@ struct DailyScreenTimeView: View {
                     .font(.title.bold())
                 Text("Total activity today")
                     .foregroundStyle(.secondary)
-                Text("Updated \(configuration.lastUpdated, style: .time)")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
+                if let lastUpdated = configuration.lastUpdated {
+                    Text("Updated \(lastUpdated, style: .time)")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                }
             }
 
             Spacer()
@@ -89,7 +91,8 @@ struct DailyScreenTimeView: View {
     }
 
     private var durationDescription: String {
-        let minutes = Int(configuration.totalMinutes.rounded())
+        guard let total = configuration.totalMinutes else { return "Unavailable" }
+        let minutes = Int(total.rounded())
         return "\(minutes / 60)h \(minutes % 60)m"
     }
 }

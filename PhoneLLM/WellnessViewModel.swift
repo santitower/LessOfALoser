@@ -188,7 +188,8 @@ final class WellnessViewModel {
 
         do {
             var latestRecords = try await healthClient.fetchDailyRecords(days: 29)
-            if let screenSnapshots = try? screenTimeStore.loadHistory() {
+            screenTimeAuthorized = AuthorizationCenter.shared.authorizationStatus == .approved
+            if screenTimeAuthorized, let screenSnapshots = try? screenTimeStore.loadHistory() {
                 for snapshot in screenSnapshots {
                     latestRecords = merge(snapshot, into: latestRecords)
                 }
@@ -202,6 +203,9 @@ final class WellnessViewModel {
             briefing = await coach.makeBrief(from: trendSummary)
             errorMessage = nil
         } catch {
+            // A failed refresh must not present retained readings as current access.
+            records = []
+            briefing = .notEnoughData
             errorMessage = error.localizedDescription
         }
     }
